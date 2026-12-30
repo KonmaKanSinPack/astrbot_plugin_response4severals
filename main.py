@@ -41,9 +41,13 @@ class Chat4severals_Plugin(Star):
     async def initialize(self):
         """可选择实现异步的插件初始化方法，当实例化该插件类之后会自动调用该方法。"""
 
+    @staticmethod
+    def _is_input_status(raw_message):
+        return isinstance(raw_message, dict) and raw_message.get('sub_type') == 'input_status'
+
     @filter.event_message_type(filter.EventMessageType.PRIVATE_MESSAGE)
     async def on_all_message(self, event: AstrMessageEvent):  
-        if not event.message_obj.raw_message['sub_type'] == 'input_status':
+        if not self._is_input_status(event.message_obj.raw_message):
             session_key, state = self._get_session_state(event)
             logger.info(f"原始信息:{event.message_obj.raw_message}")
             logger.info(f"得到state:{state}")
@@ -59,7 +63,7 @@ class Chat4severals_Plugin(Star):
                 @session_waiter(timeout=timer, record_history_chains=False)
                 async def wait_for_response(controller: SessionController, event: AstrMessageEvent):
                     logger.info(f"内部原始信息:{event.message_obj.raw_message}")
-                    if event.message_obj.raw_message['sub_type'] == 'input_status':
+                    if self._is_input_status(event.message_obj.raw_message):
                         logger.info("正在内部输入状态，继续等待消息。")
                         controller.keep(timeout=timer, reset_timeout=True)
                     else:    
